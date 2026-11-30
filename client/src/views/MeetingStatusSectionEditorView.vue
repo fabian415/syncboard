@@ -1,13 +1,14 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Sparkles, PlayCircle, Pencil, BookOpen } from 'lucide-vue-next';
+import { ArrowLeft, Sparkles, PlayCircle, Pencil, BookOpen, ImagePlus, Loader2 } from 'lucide-vue-next';
 import { useMeetingStatusStore } from '../stores/meetingStatus.js';
 import { useProjectsStore } from '../stores/projects.js';
 import { usePresentationStore } from '../stores/presentation.js';
 import { useUiStore } from '../stores/ui.js';
 import { todayISO } from '../utils/date.js';
 import { serializeSlides } from '../utils/slides.js';
+import { useMediaUpload } from '../composables/useMediaUpload.js';
 import { buildFollowUpTemplate, buildProjectSectionTemplate } from '../constants/meetingStatusTemplate.js';
 import MarkdownEditor from '../components/rd/MarkdownEditor.vue';
 import HtmlSourceEditor from '../components/rd/HtmlSourceEditor.vue';
@@ -35,6 +36,18 @@ const htmlDraft = ref('');
 const htmlSaveMessage = ref('');
 const isSavingHtml = ref(false);
 const showSyntaxGuide = ref(false);
+
+// Image / video upload into the 專案進度 Markdown (toolbar button or Ctrl+V).
+const {
+  MEDIA_ACCEPT,
+  editorRef,
+  mediaInputRef,
+  mediaError,
+  mediaUploadSummary,
+  openMediaPicker,
+  handleMediaInputChange,
+  handlePasteFiles,
+} = useMediaUpload(date);
 
 const title = computed(() => (projectId ? projects.detail?.name ?? '' : 'Follow-up'));
 // Landing here via a query-string ?html=1 link is permanently HTML-only (no
@@ -145,6 +158,7 @@ function goBack() {
           {{ htmlEditorActive ? htmlSaveMessage : saveMessage }}
         </span>
         <span v-if="meetingStatus.error" class="text-xs text-red-600">{{ meetingStatus.error }}</span>
+        <span v-if="mediaError && !htmlEditorActive" class="text-xs text-red-600 max-w-xs truncate" :title="mediaError">{{ mediaError }}</span>
 
         <button
           v-if="projectId && !htmlEditorActive"
@@ -156,6 +170,18 @@ function goBack() {
           <BookOpen class="w-3.5 h-3.5 mr-1.5" />
           語法說明
         </button>
+
+        <template v-if="projectId && !htmlEditorActive">
+          <button
+            class="flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-medium text-xs"
+            title="選擇一或多張圖片／影片上傳（會同步放進 Deep Dive 資源清單），插入在游標所在行的下一行；也可以直接在編輯區按 Ctrl+V 貼上截圖"
+            @click="openMediaPicker"
+          >
+            <ImagePlus class="w-3.5 h-3.5 mr-1.5" />
+            插入圖片/影片
+          </button>
+          <input ref="mediaInputRef" type="file" multiple :accept="MEDIA_ACCEPT" class="hidden" @change="handleMediaInputChange" />
+        </template>
 
         <button
           v-if="meetingStatus.sectionHtmlPages"
@@ -223,7 +249,15 @@ function goBack() {
       />
 
       <div class="flex-1 min-h-0 flex flex-col">
-        <MarkdownEditor v-model="draft" />
+        <MarkdownEditor ref="editorRef" v-model="draft" :accept-file-paste="!!projectId" @paste-files="handlePasteFiles">
+          <template v-if="projectId" #toolbar>
+            <span v-if="mediaUploadSummary" class="flex items-center text-xs text-blue-600">
+              <Loader2 class="w-3.5 h-3.5 mr-1 animate-spin" />
+              {{ mediaUploadSummary }}
+            </span>
+            <span v-else class="text-xs text-gray-400">可 Ctrl+V 直接貼上圖片</span>
+          </template>
+        </MarkdownEditor>
       </div>
     </template>
   </div>

@@ -1,11 +1,12 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { FileText, Sparkles, Wand2, ListPlus, ArrowLeft, CheckCircle2, AlertTriangle, BookOpen } from 'lucide-vue-next';
+import { FileText, Sparkles, Wand2, ListPlus, ArrowLeft, CheckCircle2, AlertTriangle, BookOpen, ImagePlus, Loader2 } from 'lucide-vue-next';
 import { useMemberReportStore } from '../stores/memberReport.js';
 import { useProjectsStore } from '../stores/projects.js';
 import { useUiStore } from '../stores/ui.js';
 import * as membersApi from '../api/members.js';
+import { useMediaUpload } from '../composables/useMediaUpload.js';
 import { todayISO, coverageStartFor } from '../utils/date.js';
 import { buildPersonalReportTemplate, buildProductBlock } from '../constants/personalReportTemplate.js';
 import MarkdownEditor from '../components/rd/MarkdownEditor.vue';
@@ -145,6 +146,18 @@ function onSelectProduct(projectName) {
   showProductMenu.value = false;
 }
 
+// Image / video upload (toolbar button or Ctrl+V into the editor).
+const {
+  MEDIA_ACCEPT,
+  editorRef,
+  mediaInputRef,
+  mediaError,
+  mediaUploadSummary,
+  openMediaPicker,
+  handleMediaInputChange,
+  handlePasteFiles,
+} = useMediaUpload(meetingDate);
+
 async function handleSave() {
   saveMessage.value = '';
   try {
@@ -215,6 +228,7 @@ async function handleDistribute() {
       <div class="flex items-center gap-2">
         <span v-if="saveMessage" class="text-xs text-green-600">{{ saveMessage }}</span>
         <span v-if="report.error" class="text-xs text-red-600">{{ report.error }}</span>
+        <span v-if="mediaError" class="text-xs text-red-600 max-w-xs truncate" :title="mediaError">{{ mediaError }}</span>
 
         <button
           v-if="showQuickFill"
@@ -236,6 +250,16 @@ async function handleDistribute() {
           <BookOpen class="w-3.5 h-3.5 mr-1.5" />
           語法說明
         </button>
+
+        <button
+          class="flex items-center px-2.5 py-1.5 rounded-lg border border-gray-300 text-gray-600 bg-white hover:bg-gray-50 font-medium text-xs"
+          title="選擇一或多張圖片／影片上傳，會插入在游標所在行的下一行（也可以直接在編輯區按 Ctrl+V 貼上截圖）"
+          @click="openMediaPicker"
+        >
+          <ImagePlus class="w-3.5 h-3.5 mr-1.5 text-gray-500" />
+          插入圖片/影片
+        </button>
+        <input ref="mediaInputRef" type="file" multiple :accept="MEDIA_ACCEPT" class="hidden" @change="handleMediaInputChange" />
 
         <div class="relative">
           <button
@@ -318,6 +342,14 @@ async function handleDistribute() {
 
     <ReportSyntaxGuide v-if="showSyntaxGuide" class="shrink-0" @close="showSyntaxGuide = false" />
 
-    <MarkdownEditor v-model="draft" />
+    <MarkdownEditor ref="editorRef" v-model="draft" accept-file-paste @paste-files="handlePasteFiles">
+      <template #toolbar>
+        <span v-if="mediaUploadSummary" class="flex items-center text-xs text-blue-600">
+          <Loader2 class="w-3.5 h-3.5 mr-1 animate-spin" />
+          {{ mediaUploadSummary }}
+        </span>
+        <span v-else class="text-xs text-gray-400">先將游標放置特定的位置，可 Ctrl+V 直接貼上圖片或影片</span>
+      </template>
+    </MarkdownEditor>
   </div>
 </template>
