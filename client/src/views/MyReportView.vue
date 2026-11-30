@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { FileText, Sparkles, Wand2, ListPlus, ArrowLeft, CheckCircle2, AlertTriangle } from 'lucide-vue-next';
+import { FileText, Sparkles, Wand2, ListPlus, ArrowLeft, CheckCircle2, AlertTriangle, BookOpen } from 'lucide-vue-next';
 import { useMemberReportStore } from '../stores/memberReport.js';
 import { useProjectsStore } from '../stores/projects.js';
 import { useUiStore } from '../stores/ui.js';
@@ -9,6 +9,7 @@ import * as membersApi from '../api/members.js';
 import { todayISO, coverageStartFor } from '../utils/date.js';
 import { buildPersonalReportTemplate, buildProductBlock } from '../constants/personalReportTemplate.js';
 import MarkdownEditor from '../components/rd/MarkdownEditor.vue';
+import ReportSyntaxGuide from '../components/rd/ReportSyntaxGuide.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -31,6 +32,7 @@ const saveMessage = ref('');
 const isInitialLoading = ref(true);
 const showProductMenu = ref(false);
 const showQuickFill = ref(false);
+const showSyntaxGuide = ref(false);
 
 const SECRET_TAP_WINDOW_MS = 3000;
 const SECRET_TAP_COUNT = 3;
@@ -225,6 +227,16 @@ async function handleDistribute() {
           快速生成範例內容
         </button>
 
+        <button
+          class="flex items-center px-2.5 py-1.5 rounded-lg border font-medium text-xs transition-colors"
+          :class="showSyntaxGuide ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-600 bg-white hover:bg-gray-50'"
+          title="查看狀態標籤、圖片/影片/連結等語法說明"
+          @click="showSyntaxGuide = !showSyntaxGuide"
+        >
+          <BookOpen class="w-3.5 h-3.5 mr-1.5" />
+          語法說明
+        </button>
+
         <div class="relative">
           <button
             class="flex items-center px-2.5 py-1.5 rounded-lg border border-dashed border-gray-300 text-gray-600 bg-white hover:bg-gray-50 font-medium text-xs disabled:opacity-60 disabled:pointer-events-none"
@@ -303,6 +315,8 @@ async function handleDistribute() {
         <span>找不到對應專案，未分送：{{ report.distributeResult.unmatched.join('、') }}</span>
       </div>
     </div>
+
+    <ReportSyntaxGuide v-if="showSyntaxGuide" class="shrink-0" @close="showSyntaxGuide = false" />
 
     <MarkdownEditor v-model="draft" />
   </div>

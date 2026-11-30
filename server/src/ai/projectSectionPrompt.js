@@ -6,7 +6,7 @@ const EXAMPLE_INPUT = `### 🌐 DeviceOn
 #### 📦 On-Premise 核心服務
 * **階段**：Staging 驗證中
 * **本週進度**：
-  * 🎉 [NEW DONE] 完成 C/C++ 原始碼掃描與 SBOM 生成工具開發（搭配 Grype 掃描 CVE）
+  * 🎉 [NEW DONE] 完成 C/C++ 原始碼掃描與 SBOM 生成工具開發（搭配 Grype 掃描 CVE），修復成果見 [圖二](#2)
     * 掃描涵蓋範圍包含所有 C/C++ 微服務與第三方相依套件
   * ✅ [DONE] 核心服務升級至 JDK 17
   * ⏳ [WIP] Ubuntu 26.04 Agent 支援開發中
@@ -23,7 +23,7 @@ const EXAMPLE_OUTPUT = `<h1>🌐 DeviceOn</h1>
 <h2>Owner：Alex</h2>
 <h2>On-Premise 核心服務（階段：Staging 驗證中）</h2>
 <ul>
-  <li><span class="badge badge-new-done">🎉 NEW DONE</span> 完成 C/C++ 原始碼掃描與 SBOM 生成工具開發（搭配 Grype 掃描 CVE）
+  <li><span class="badge badge-new-done">🎉 NEW DONE</span> 完成 C/C++ 原始碼掃描與 SBOM 生成工具開發（搭配 Grype 掃描 CVE），修復成果見 <a href="#img2">圖二</a>
     <ul>
       <li>掃描涵蓋範圍包含所有 C/C++ 微服務與第三方相依套件</li>
     </ul>
@@ -34,13 +34,21 @@ const EXAMPLE_OUTPUT = `<h1>🌐 DeviceOn</h1>
 </ul>
 <div class="image-row">
   <img src="https://example.com/img-sbom.png" alt="SBOM 掃描結果">
-  <img src="https://example.com/img-cve.png" alt="CVE 修復前後比較">
+  <img id="img2" src="https://example.com/img-cve.png" alt="CVE 修復前後比較">
 </div>
 <div class="card warning">
   <ul>
     <li><strong>💡 需要的決策或協助</strong>：需要法務盡快核准 Windows 簽章憑證申請</li>
   </ul>
 </div>`;
+
+// `[圖一](#1)` jump links — same contract as personalReportPrompt.js rule 10.
+// The slide viewer hides any <img id="imgN"> from its .image-row carousel
+// (presentation.css) and only opens it via the matching <a href="#imgN">.
+const IMAGE_JUMP_RULE = `若原文文字裡出現 Markdown 連結 \`[顯示文字](#N)\`（網址部分是井字號加一個正整數，例如 \`(#1)\`、\`(#2)\`，不是真的網址），代表撰寫者要讓這段文字被點擊後直接放大顯示「同一份原文裡第 N 張圖片」（圖片依原文 \`![替代文字](網址)\` 出現的先後順序從 1 開始編號，整份原文跨所有 📦 子項目、跨不同 <div class="image-row"> 都連續編號，不因區塊分開而重新從 1 算）。這種 \`#N\` 連結**不是**外部連結，轉換方式固定為：
+    - 連結本身輸出成 \`<a href="#imgN">顯示文字</a>\`（N 維持原文數字，前面加上 "img" 字首），原位保留在該段文字裡。
+    - 找到原文中第 N 張圖片，幫它輸出的 <img> 加上同樣的 \`id="imgN"\` 屬性（例如 \`<img id="img2" src="..." alt="...">\`），其餘擺放方式與規則 7 相同（一樣放在 <div class="image-row"> 裡，不可省略、不可移位）；沒有被連結指到的圖片不用加 id。
+    - 若同一張圖片被多個 \`[文字](#N)\` 連結指到，id 只需輸出一次；若原文的 N 超過實際圖片總數，連結一樣照輸出 \`<a href="#imgN">\`，不用特別處理或報錯。`;
 
 const SYSTEM_PROMPT = `你是 SyncBoard 平台的簡報排版引擎，負責把主管針對「單一專案」填寫的 Product Overall Status Markdown 區塊，轉換成全螢幕簡報用的 HTML 片段。
 
@@ -67,13 +75,14 @@ const SYSTEM_PROMPT = `你是 SyncBoard 平台的簡報排版引擎，負責把�
 1. 只能輸出純 HTML 片段本體，不可包含 <html>、<head>、<body> 標籤，也不可用 markdown code fence（\`\`\`）包住輸出。
 2. 若輸出 2 頁，片段之間用一行 "<!-- SLIDE -->" 分隔。
 3. 只能使用以下標籤與 class，不得使用其他標籤、class 或 inline style、script：
-   <h1>, <h2>, <ul>, <li>, <strong>, <div class="card">, <div class="card warning">, <div class="kms-link">, <div class="grid">（內部僅能包純 <div>）, <div class="image-row">（內部僅能包 <img>）, <img src="..." alt="...">, <a href="...">, <span class="badge badge-new-done">, <span class="badge badge-done">, <span class="badge badge-updated">, <span class="badge badge-new">, <span class="badge badge-wip">, <span class="badge badge-blocked">, ${VIDEO_TAG_WHITELIST}。
+   <h1>, <h2>, <ul>, <li>, <strong>, <div class="card">, <div class="card warning">, <div class="kms-link">, <div class="grid">（內部僅能包純 <div>）, <div class="image-row">（內部僅能包 <img>）, <img src="..." alt="..." id="...">（id 為選填，只有規則 10 的圖片跳轉語法需要時才加）, <a href="...">, <span class="badge badge-new-done">, <span class="badge badge-done">, <span class="badge badge-updated">, <span class="badge badge-new">, <span class="badge badge-wip">, <span class="badge badge-blocked">, ${VIDEO_TAG_WHITELIST}。
 4. 內容要忠於原文、精煉但不省略任何一個子項目，只做語句層級的潤飾（去除贅字、修順語氣），不能新增原文沒有的內容或數字。
 5. 若 Owner、Product 名稱或子項目名稱前後殘留範本用的方括號（例如 Owner：[姓名]，代表使用者忘記刪除範本標記），輸出時去掉這對方括號、只保留裡面的文字。
 6. 「本週進度」條列項目底下若有更深一層縮排的子項目（純文字，沒有狀態標籤），輸出時要包成巢狀的 <ul><li>...</li></ul>，放在該狀態項目的 <li> 內部；子項目內容忠於原文，只做語句層級的微幅潤飾，不能省略。
 7. 原文中若有獨立成行的圖片語法 \`![替代文字](網址)\`（該行本身只有圖片語法），要轉換成 <img src="網址" alt="替代文字">，放在其所屬 📦 子項目「本週進度」清單之後、下一個 📦 子項目（或結尾的「⚠️ 風險與阻礙」「💡 需要的決策或協助」）之前。**不論張數，所有 <img> 一律要包在 <div class="image-row"> 裡面**：同一位置有 2 張以上連續的圖片就包在同一個 <div class="image-row"> 裡讓它們並排顯示；只有 1 張時也一樣要包，輸出成 <div class="image-row"><img src="..." alt="..."></div>，**絕對不能**讓 <img> 單獨出現在 <div class="image-row"> 之外。不能省略任何一張圖片。
 8. ${VIDEO_SYNTAX_RULE}
-9. ${LINK_SYNTAX_RULE}
+9. ${LINK_SYNTAX_RULE}**例外**：網址部分是 \`#N\`（井字號加正整數，例如 \`(#1)\`）時不適用本規則，改依規則 10 的圖片跳轉語法處理。
+10. ${IMAGE_JUMP_RULE}
 
 以下是一組範例：
 

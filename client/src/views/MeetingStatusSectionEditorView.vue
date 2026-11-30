@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Sparkles, PlayCircle, Pencil } from 'lucide-vue-next';
+import { ArrowLeft, Sparkles, PlayCircle, Pencil, BookOpen } from 'lucide-vue-next';
 import { useMeetingStatusStore } from '../stores/meetingStatus.js';
 import { useProjectsStore } from '../stores/projects.js';
 import { usePresentationStore } from '../stores/presentation.js';
@@ -11,6 +11,7 @@ import { serializeSlides } from '../utils/slides.js';
 import { buildFollowUpTemplate, buildProjectSectionTemplate } from '../constants/meetingStatusTemplate.js';
 import MarkdownEditor from '../components/rd/MarkdownEditor.vue';
 import HtmlSourceEditor from '../components/rd/HtmlSourceEditor.vue';
+import ReportSyntaxGuide from '../components/rd/ReportSyntaxGuide.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -33,6 +34,7 @@ const showHtmlEditor = ref(false);
 const htmlDraft = ref('');
 const htmlSaveMessage = ref('');
 const isSavingHtml = ref(false);
+const showSyntaxGuide = ref(false);
 
 const title = computed(() => (projectId ? projects.detail?.name ?? '' : 'Follow-up'));
 // Landing here via a query-string ?html=1 link is permanently HTML-only (no
@@ -145,6 +147,17 @@ function goBack() {
         <span v-if="meetingStatus.error" class="text-xs text-red-600">{{ meetingStatus.error }}</span>
 
         <button
+          v-if="projectId && !htmlEditorActive"
+          class="flex items-center px-3 py-1.5 rounded-lg border font-medium text-xs transition-colors"
+          :class="showSyntaxGuide ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'"
+          title="查看狀態標籤、圖片/影片等語法說明"
+          @click="showSyntaxGuide = !showSyntaxGuide"
+        >
+          <BookOpen class="w-3.5 h-3.5 mr-1.5" />
+          語法說明
+        </button>
+
+        <button
           v-if="meetingStatus.sectionHtmlPages"
           class="flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-medium text-xs"
           @click="playPresentation"
@@ -201,6 +214,13 @@ function goBack() {
         <Pencil class="w-3.5 h-3.5 mr-1.5" />
         編輯簡報 HTML
       </button>
+
+      <ReportSyntaxGuide
+        v-if="projectId && showSyntaxGuide"
+        variant="meetingStatus"
+        class="shrink-0"
+        @close="showSyntaxGuide = false"
+      />
 
       <div class="flex-1 min-h-0 flex flex-col">
         <MarkdownEditor v-model="draft" />

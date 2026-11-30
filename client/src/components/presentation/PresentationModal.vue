@@ -290,7 +290,10 @@ function enhanceImageRows(root) {
   if (!root) return;
   root.querySelectorAll('.image-row').forEach((row) => {
     if (row.parentElement?.classList.contains('image-row-wrap')) return;
-    const imageCount = row.querySelectorAll(':scope > img').length;
+    // Jump-link targets (img[id^="img"]) are hidden by presentation.css and
+    // don't occupy a carousel slot, so count/measure only the visible ones.
+    const VISIBLE_IMG = ':scope > img:not([id^="img"])';
+    const imageCount = row.querySelectorAll(VISIBLE_IMG).length;
     if (imageCount <= 3) return;
 
     const wrap = document.createElement('div');
@@ -306,9 +309,8 @@ function enhanceImageRows(root) {
     // the very first click clamps straight to the end and the "next" button
     // is already disabled by the time a second click is attempted.
     const stepWidth = () => {
-      const first = row.querySelector(':scope > img');
-      const second = first?.nextElementSibling;
-      if (first && second?.tagName === 'IMG') return second.offsetLeft - first.offsetLeft;
+      const [first, second] = row.querySelectorAll(VISIBLE_IMG);
+      if (first && second) return second.offsetLeft - first.offsetLeft;
       return row.clientWidth / 3;
     };
     const makeNavButton = (direction, label, path) => {

@@ -329,7 +329,7 @@ const RUNTIME_JS = [
   '',
   // Mirrors PresentationModal.vue's enhanceImageRows: rows with more than 3
   // images switch to a horizontally-scrolling single line via
-  // .image-row:has(img:nth-child(4)) (presentation.css, reused as-is here)
+  // the 4-visible-image :has() rule in presentation.css (reused as-is here)
   // instead of wrapping onto extra lines and growing the slide vertically.
   // CSS alone can't wire up a click handler, so the prev/next buttons that
   // drive that scroll are injected here after every render.
@@ -346,7 +346,10 @@ const RUNTIME_JS = [
   '    for (var i = 0; i < rows.length; i += 1) {',
   '      (function (row) {',
   '        if (row.parentElement && row.parentElement.classList.contains("image-row-wrap")) return;',
-  '        var imgs = row.querySelectorAll(":scope > img");',
+  // Jump-link targets (img[id^="img"]) are hidden by presentation.css and
+  // don't occupy a carousel slot, so count/measure only the visible ones.
+  '        var VISIBLE_IMG = \':scope > img:not([id^="img"])\';',
+  '        var imgs = row.querySelectorAll(VISIBLE_IMG);',
   '        if (imgs.length <= 3) return;',
   '        var wrap = document.createElement("div");',
   '        wrap.className = "image-row-wrap";',
@@ -358,9 +361,10 @@ const RUNTIME_JS = [
   // visible 3, clamping to the end on the first click and leaving "next"
   // already disabled by the second.
   '        function stepWidth() {',
-  '          var first = row.querySelector(":scope > img");',
-  '          var second = first && first.nextElementSibling;',
-  '          if (first && second && second.tagName === "IMG") return second.offsetLeft - first.offsetLeft;',
+  '          var visible = row.querySelectorAll(VISIBLE_IMG);',
+  '          var first = visible[0];',
+  '          var second = visible[1];',
+  '          if (first && second) return second.offsetLeft - first.offsetLeft;',
   '          return row.clientWidth / 3;',
   '        }',
   '        function makeNavButton(direction, label, path) {',

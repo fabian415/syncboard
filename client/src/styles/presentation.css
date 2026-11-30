@@ -474,30 +474,44 @@
   object-fit: cover;
 }
 
-/* Past 3 images, wrapping onto extra lines would grow the slide vertically
-   instead — scroll horizontally in a single line instead. :has() (not a JS
-   image count) drives the switch so autoPaginateHtml's height measurement,
-   which clones this same markup against this same stylesheet, sees the real
-   single-line height rather than a wrapped, multi-row one. The prev/next
-   buttons that actually drive the scroll are injected by PresentationModal's
-   enhanceImageRows (and exportSlides.js's RUNTIME_JS equivalent), since a
-   click handler can't be expressed in CSS. */
-.presentation-slide .image-row:has(img:nth-child(4)) {
+/* Images targeted by a `[圖一](#1)` jump link get id="imgN" from the AI
+   (personalReportPrompt.js rule 10). Those are reachable only through their
+   link — they're hidden from the row (still in the DOM, so the #imgN click
+   handler and the lightbox's ←/→ list still find them). A row left with no
+   visible image collapses entirely so it doesn't leave an empty margin. */
+.presentation-slide .image-row > img[id^="img"] {
+  display: none;
+}
+.presentation-slide .image-row:not(:has(> img:not([id^="img"]))) {
+  display: none;
+}
+
+/* Past 3 *visible* images, wrapping onto extra lines would grow the slide
+   vertically instead — scroll horizontally in a single line instead. :has()
+   (not a JS image count) drives the switch so autoPaginateHtml's height
+   measurement, which clones this same markup against this same stylesheet,
+   sees the real single-line height rather than a wrapped, multi-row one.
+   The sibling chain counts only images without a jump-link id (hidden ones
+   above don't occupy a slot). The prev/next buttons that actually drive the
+   scroll are injected by PresentationModal's enhanceImageRows (and
+   exportSlides.js's RUNTIME_JS equivalent), since a click handler can't be
+   expressed in CSS. */
+.presentation-slide .image-row:has(> img:not([id^="img"]) ~ img:not([id^="img"]) ~ img:not([id^="img"]) ~ img:not([id^="img"])) {
   flex-wrap: nowrap;
   justify-content: flex-start;
   overflow-x: auto;
   scroll-behavior: smooth;
   scroll-snap-type: x proximity;
 }
-.presentation-slide .image-row:has(img:nth-child(4)) img {
+.presentation-slide .image-row:has(> img:not([id^="img"]) ~ img:not([id^="img"]) ~ img:not([id^="img"]) ~ img:not([id^="img"])) img {
   flex: 0 0 calc(33.333% - 8px);
   max-width: calc(33.333% - 8px);
   scroll-snap-align: start;
 }
-.presentation-slide .image-row:has(img:nth-child(4))::-webkit-scrollbar {
+.presentation-slide .image-row:has(> img:not([id^="img"]) ~ img:not([id^="img"]) ~ img:not([id^="img"]) ~ img:not([id^="img"]))::-webkit-scrollbar {
   height: 6px;
 }
-.presentation-slide .image-row:has(img:nth-child(4))::-webkit-scrollbar-thumb {
+.presentation-slide .image-row:has(> img:not([id^="img"]) ~ img:not([id^="img"]) ~ img:not([id^="img"]) ~ img:not([id^="img"]))::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.2);
   border-radius: 999px;
 }
